@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Road Runner GPS Alert</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            /* 🏜️ Background IMAGE instead of colors */
+            background-image: url("desert-bg.jpg"); /* <-- put your image file here */
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed; /* helps on some phones */
+        }
+
+        .app {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            height: 94vh;
+            max-height: 820px;
+            border-radius: 24px;
+            background: rgba(0, 0, 0, 0.40); /* slight dark overlay to read text */
+            backdrop-filter: blur(3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .title {
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .status {
+            text-align: right;
+            font-size: 11px;
+        }
+
+        .center-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .avatar {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.9);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 20%, #ffe9b5, #c46c33);
+            box-shadow: 0 0 25px rgba(0,0,0,0.6);
+            transition: box-shadow 0.2s ease;
+        }
+
+        /* “Ground” moving under the Road Runner */
+        .avatar::before {
+            content: "";
+            position: absolute;
+            bottom: 18px;
+            left: -20%;
+            width: 140%;
+            height: 24px;
+            background: repeating-linear-gradient(
+                    90deg,
+                    #8a4b21 0px 18px,
+                    #c57a37 18px 36px
+            );
+            opacity: 0.9;
+            filter: blur(0.3px);
+            animation: groundScroll 0.35s linear infinite;
+        }
+
+        /* Runner image bouncing like running */
+        .avatar img {
+            position: relative;
+            max-width: 110%;
+            max-height: 110%;
+            object-fit: contain;
+            animation: runnerBounce 0.4s ease-in-out infinite;
+        }
+
+        /* Alert state: stronger glow */
+        .avatar.alerting {
+            box-shadow: 0 0 35px rgba(255,255,0,0.95);
+        }
+
+        @keyframes groundScroll {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-36px); }
+        }
+
+        @keyframes runnerBounce {
+            0%   { transform: translateY(0); }
+            50%  { transform: translateY(-6px); }
+            100% { transform: translateY(0); }
+        }
+
+        .coyote-box {
+            position: absolute;
+            right: 4px;
+            top: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .coyote-avatar {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.9);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.45);
+            box-shadow: 0 0 15px rgba(0,0,0,0.7);
+        }
+
+        .coyote-avatar img {
+            max-width: 110%;
+            max-height: 110%;
+            object-fit: contain;
+        }
+
+        .distance-label {
+            font-size: 11px;
+            text-align: center;
+            background: rgba(0,0,0,0.6);
+            padding: 4px 8px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+
+        .info-panel {
+            width: 100%;
+            margin-top: 8px;
+            font-size: 13px;
+            background: rgba(0,0,0,0.55);
+            padding: 10px 12px;
+            border-radius: 14px;
+            line-height: 1.4;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px 16px;
+            border-radius: 999px;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            cursor: pointer;
+            background: #ffe25c;
+            color: #4a2600;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.5);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s;
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+            background: #ffda33;
+        }
+
+        .small-text {
+            font-size: 11px;
+            opacity: 0.9;
+            text-align: center;
+        }
+
+        @media (max-height: 600px) {
+            .avatar {
+                width: 150px;
+                height: 150px;
+            }
+            .coyote-avatar {
+                width: 68px;
+                height: 68px;
+            }
+            .app {
+                padding: 10px;
+                border-radius: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <div class="title">Road Runner Radar</div>
+        <div class="status" id="statusText">Waiting to start…</div>
+    </div>
+
+    <div class="center-area">
+        <!-- Main Road Runner circle -->
+        <div class="avatar" id="roadrunnerAvatar">
+            <!-- Use your Road Runner image here -->
+            <img src="road%20runner.png" alt="Road Runner" />
+        </div>
+
+        <!-- Coyote in the corner -->
+        <div class="coyote-box">
+            <div class="coyote-avatar">
+                <img src="coyote.png" alt="Coyote" />
+            </div>
+            <div class="distance-label" id="alertDistanceLabel">
+                Alert distance: 200 m
+            </div>
+        </div>
+    </div>
+
+    <!-- Info about nearest point and coordinates -->
+    <div class="info-panel">
+        <div class="info-row">
+            <span>Nearest point:</span>
+            <span id="nearestName">—</span>
+        </div>
+        <div class="info-row">
+            <span>Distance:</span>
+            <span id="nearestDistance">—</span>
+        </div>
+        <div class="info-row">
+            <span>Points left:</span>
+            <span id="pointsLeft">—</span>
+        </div>
+        <div style="margin-top: 6px; font-size: 11px; opacity: 0.8;" id="coordsText">
+            Lat: —, Lon: —
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn" id="startButton">Start</button>
+        <div class="small-text">
+            Tap “Start” once to enable GPS and sound. No internet or map needed.
+        </div>
+    </div>
+</div>
+
+<!-- Local audio file for be-beep -->
+<audio id="alertSound" src="road-runner-sound.mp3" preload="auto"></audio>
+
+<script>
+    // ===== CONFIG =====
+    const ALERT_RADIUS_METERS = 200; // hardcoded distance (closer)
+    const ALERT_FLASH_MS = 800;      // how long Road Runner glows
+
+    const points = [
+        { name: "Novo Lisiche 1",  lat: 41.980455, lon: 21.476319 },
+        { name: "Novo Lisiche 2",  lat: 41.980283, lon: 21.475933 },
+        { name: "Novo Lisiche 3",  lat: 41.980584, lon: 21.476190 },
+        { name: "Novo Lisiche 4",  lat: 41.980412, lon: 21.475632 },
+        { name: "Novo Lisiche 5",  lat: 41.982644, lon: 21.471426 },
+        { name: "Novo Lisiche 6",  lat: 41.982429, lon: 21.470869 },
+        { name: "Novo Lisiche 7",  lat: 41.982858, lon: 21.471126 },
+        { name: "Novo Lisiche 8",  lat: 41.982729, lon: 21.470783 },
+        { name: "Hilton 1",        lat: 41.989253, lon: 21.473958 },
+        { name: "Hilton 2",        lat: 41.989424, lon: 21.474302 },
+        { name: "Hilton 3",        lat: 41.989553, lon: 21.473658 },
+        { name: "Hilton 4",        lat: 41.989725, lon: 21.474001 },
+        { name: "Mr Bricolage 1",  lat: 41.991656, lon: 21.474817 },
+        { name: "Mr Bricolage 2",  lat: 41.991699, lon: 21.474473 }
+    ];
+
+    // ===== STATE =====
+    let pointsRemaining = [...points]; // copy
+    let watchingId = null;
+
+    const statusText        = document.getElementById("statusText");
+    const nearestNameEl     = document.getElementById("nearestName");
+    const nearestDistanceEl = document.getElementById("nearestDistance");
+    const pointsLeftEl      = document.getElementById("pointsLeft");
+    const coordsTextEl      = document.getElementById("coordsText");
+    const roadrunnerAvatar  = document.getElementById("roadrunnerAvatar");
+    const alertSound        = document.getElementById("alertSound");
+    const startButton       = document.getElementById("startButton");
+
+    pointsLeftEl.textContent = pointsRemaining.length.toString();
+
+    // ===== UTILS =====
+    function toRad(deg) {
+        return deg * Math.PI / 180;
+    }
+
+    // Haversine distance between two coordinates
+    function distanceInMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000; // Earth radius in meters
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    function formatMeters(m) {
+        if (!isFinite(m)) return "—";
+        if (m >= 1000) {
+            return (m / 1000).toFixed(2) + " km";
+        }
+        return m.toFixed(0) + " m";
+    }
+
+    // ===== CORE LOGIC =====
+    function sortPointsByInitialPosition(lat, lon) {
+        pointsRemaining.sort((a, b) => {
+            const da = distanceInMeters(lat, lon, a.lat, a.lon);
+            const db = distanceInMeters(lat, lon, b.lat, b.lon);
+            return da - db;
+        });
+    }
+
+    function handlePosition(pos) {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
+        coordsTextEl.textContent =
+            "Lat: " + lat.toFixed(6) + ", Lon: " + lon.toFixed(6);
+
+        if (pointsRemaining.length === 0) {
+            statusText.textContent = "All points passed. Meep-meep!";
+            nearestNameEl.textContent = "None";
+            nearestDistanceEl.textContent = "—";
+            pointsLeftEl.textContent = "0";
+            return;
+        }
+
+        // Find nearest point from remaining ones
+        let nearestIndex = 0;
+        let nearestPoint = pointsRemaining[0];
+        let nearestDist  = distanceInMeters(lat, lon, nearestPoint.lat, nearestPoint.lon);
+
+        for (let i = 1; i < pointsRemaining.length; i++) {
+            const p = pointsRemaining[i];
+            const d = distanceInMeters(lat, lon, p.lat, p.lon);
+            if (d < nearestDist) {
+                nearestDist  = d;
+                nearestPoint = p;
+                nearestIndex = i;
+            }
+        }
+
+        nearestNameEl.textContent     = nearestPoint.name;
+        nearestDistanceEl.textContent = formatMeters(nearestDist);
+        pointsLeftEl.textContent      = pointsRemaining.length.toString();
+
+        statusText.textContent = "Tracking…";
+
+        // If close enough, alert and remove point
+        if (nearestDist <= ALERT_RADIUS_METERS) {
+            triggerAlert(nearestPoint, nearestDist);
+            pointsRemaining.splice(nearestIndex, 1); // delete so we never trigger for it again
+            pointsLeftEl.textContent = pointsRemaining.length.toString();
+        }
+    }
+
+    function handleError(err) {
+        statusText.textContent = "GPS error: " + err.message;
+        console.error(err);
+    }
+
+    function triggerAlert(point, distance) {
+        // Sound
+        alertSound.currentTime = 0;
+        alertSound.play().catch(() => {});
+
+        // Visual flash (Road Runner glow)
+        roadrunnerAvatar.classList.add("alerting");
+        setTimeout(() => {
+            roadrunnerAvatar.classList.remove("alerting");
+        }, ALERT_FLASH_MS);
+
+        // Optional: vibration on devices that support it
+        if (navigator.vibrate) {
+            navigator.vibrate([200, 100, 200]);
+        }
+
+        statusText.textContent =
+            point.name + " reached! (" + formatMeters(distance) + ")";
+    }
+
+    function startTracking() {
+        if (!navigator.geolocation) {
+            statusText.textContent = "Geolocation not supported.";
+            return;
+        }
+
+        statusText.textContent = "Getting initial position…";
+
+        // First get single position to sort points by nearest
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                const lat = pos.coords.latitude;
+                const lon = pos.coords.longitude;
+                sortPointsByInitialPosition(lat, lon);
+                pointsLeftEl.textContent = pointsRemaining.length.toString();
+                statusText.textContent = "Starting live tracking…";
+
+                // Now start continuous tracking
+                watchingId = navigator.geolocation.watchPosition(
+                    handlePosition,
+                    handleError,
+                    {
+                        enableHighAccuracy: true,
+                        maximumAge: 1000,
+                        timeout: 10000
+                    }
+                );
+            },
+            err => {
+                // If first get fails, still try watchPosition
+                handleError(err);
+                watchingId = navigator.geolocation.watchPosition(
+                    handlePosition,
+                    handleError,
+                    {
+                        enableHighAccuracy: true,
+                        maximumAge: 1000,
+                        timeout: 10000
+                    }
+                );
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000
+            }
+        );
+    }
+
+    startButton.addEventListener("click", () => {
+        // disable button after first tap so we don't start multiple watches
+        startButton.disabled = true;
+        startButton.textContent = "Running…";
+        startTracking();
+    });
+</script>
+</body>
+</html>
